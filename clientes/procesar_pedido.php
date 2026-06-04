@@ -34,13 +34,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SESSION['usuario_id'])) {
             $stDetalle = $pdo->prepare("INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario) 
                                         VALUES (?, ?, ?, ?)");
             
-            // Calculamos el precio unitario (subtotal / cantidad)
-            $precio_u = $item['subtotal'] / $item['cantidad'];
+            // --- AQUÍ ESTÁ LA CORRECCIÓN CLAVE ---
+            // Convertimos explícitamente a decimal (float) para que Postgres reciba un 0.5 limpio
+            $cantidad_decimal = (float)$item['cantidad'];
+            $precio_u = (float)$item['subtotal'] / $cantidad_decimal;
             
-            $stDetalle->execute([$id_pedido, $item['id'], $item['cantidad'], $precio_u]);
+            $stDetalle->execute([$id_pedido, $item['id'], $cantidad_decimal, $precio_u]);
         }
 
+        // Confirmamos los cambios en la Base de Datos
         $pdo->commit();
+
+        // --- NUEVA SECCIÓN DE AVISO DINÁMICO ---
+        // Guardamos los datos clave en la sesión para que cliente_view.php los detecte al recargar
+        $_SESSION['ultimo_pedido'] = [
+            'usuario_id' => $id_usuario,
+            'total'      => $total,
+            'fecha'      => date('Y-m-d H:i:s')
+        ];
+
         echo json_encode(['status' => 'ok']);
     } catch (Exception $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

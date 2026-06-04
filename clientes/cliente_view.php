@@ -22,11 +22,35 @@ $stmt = $pdo->prepare($query);
 $stmt->execute(["%$buscar%"]);
 $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// 3. Avisos
-$avisos = [
-    ["titulo" => "¡Pedido en camino!", "msg" => "Tu repartidor salió hace 5 min.", "tipo" => "info"],
-    ["titulo" => "Promoción del día", "msg" => "Chicharrón 10% de descuento en la compra de 2kg.", "tipo" => "success"]
-];
+// 3. Avisos Dinámicos basados en la Compra Reciente
+$avisos = [];
+
+if (isset($_SESSION['ultimo_pedido']) && $_SESSION['ultimo_pedido']['usuario_id'] == $id_usuario) {
+    // Si el cliente acaba de realizar una compra con éxito
+    $pedido = $_SESSION['ultimo_pedido'];
+    $avisos[] = [
+        "titulo" => "🎉 ¡Pedido Procesado!", 
+        "msg" => "Tu orden por un total de <strong>$" . number_format($pedido['total'], 2) . "</strong> ya fue generada con éxito.", 
+        "tipo" => "success"
+    ];
+    $avisos[] = [
+        "titulo" => "🏪 Notificado a Sucursal", 
+        "msg" => "El personal de la sucursal ya recibió tu pedido y está preparando tus productos frescos.", 
+        "tipo" => "info"
+    ];
+} else {
+    // Avisos por defecto si no hay compras recientes en la sesión
+    $avisos[] = [
+        "titulo" => "¡Pedido en camino!", 
+        "msg" => "Tu repartidor salió hace 5 min.", 
+        "tipo" => "info"
+    ];
+    $avisos[] = [
+        "titulo" => "Promoción del día", 
+        "msg" => "Chicharrón 10% de descuento en la compra de 2kg.", 
+        "tipo" => "success"
+    ];
+}
 ?>
 
 <!DOCTYPE html>
@@ -46,6 +70,14 @@ $avisos = [
         .product-img-container { height: 180px; width: 100%; background: #fff; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eee; }
         .product-img { width: 100%; height: 100%; object-fit: cover; }
         .sticky-cart { position: sticky; top: 90px; }
+        
+        /* Animación de pulso estético para cuando el pedido se procesa */
+        .pulse-alert { animation: alertGlow 2.5s infinite; }
+        @keyframes alertGlow {
+            0% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.5); }
+            70% { box-shadow: 0 0 0 12px rgba(25, 135, 84, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+        }
     </style>
 </head>
 <body>
@@ -81,7 +113,6 @@ $avisos = [
                 <div class="col">
                     <div class="card h-100 product-card">
                         
-                        <!-- NUEVA SECCIÓN DETECTORA DE IMÁGENES CORREGIDA -->
                         <div class="product-img-container">
                             <?php 
                                 // Definimos el nombre del archivo guardado o cargamos el default
@@ -125,9 +156,9 @@ $avisos = [
         </div>
 
         <div class="col-md-4">
-            <div class="card mb-4 border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-header bg-warning text-dark fw-bold py-3 border-0">
-                    <i class="bi bi-bell-fill me-2"></i>Avisos Importantes
+            <div class="card mb-4 border-0 shadow-sm rounded-4 overflow-hidden <?= isset($_SESSION['ultimo_pedido']) ? 'pulse-alert' : '' ?>">
+                <div class="card-header <?= isset($_SESSION['ultimo_pedido']) ? 'bg-success text-white' : 'bg-warning text-dark' ?> fw-bold py-3 border-0">
+                    <i class="bi <?= isset($_SESSION['ultimo_pedido']) ? 'bi-check-circle-fill' : 'bi-bell-fill' ?> me-2"></i>Avisos Importantes
                 </div>
                 <div class="card-body">
                     <?php foreach($avisos as $a): ?>
