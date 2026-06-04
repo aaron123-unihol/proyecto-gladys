@@ -28,6 +28,7 @@
             <li class="nav-item mb-2"><a href="ventas.php" class="nav-link"><i class="bi bi-cart me-2"></i> Ventas</a></li>
             <li class="nav-item mb-2"><a href="inventario.php" class="nav-link"><i class="bi bi-box me-2"></i> Inventario</a></li>
             <li class="nav-item mb-2"><a href="clientes.php" class="nav-link"><i class="bi bi-people me-2"></i> Clientes/Roles</a></li>
+            <li class="nav-item mb-2"><a href="historial_ventas.php" class="nav-link"><i class="bi bi-clock-history me-2"></i> Historial</a></li>
         </ul>
         <hr>
         <a href="../login.php" class="nav-link text-danger fw-bold"><i class="bi bi-box-arrow-left me-2"></i> Salir</a>

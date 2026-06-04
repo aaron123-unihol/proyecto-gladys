@@ -11,12 +11,13 @@ if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'CLIENTE') {
 $id_usuario = $_SESSION['usuario_id'];
 $nombre_usuario = $_SESSION['nombre']; 
 
-// 2. Lógica del Buscador
+// 2. Lógica del Buscador (Modificado para respetar el orden personalizado)
 $buscar = $_GET['q'] ?? '';
 $query = "SELECT p.*, i.stock_actual 
           FROM producto p 
           JOIN inventario i ON p.id_producto = i.id_producto 
-          WHERE p.estado_producto = 'ACTIVO' AND p.nombre ILIKE ?";
+          WHERE p.estado_producto = 'ACTIVO' AND p.nombre ILIKE ?
+          ORDER BY p.orden ASC";
 $stmt = $pdo->prepare($query);
 $stmt->execute(["%$buscar%"]);
 $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -39,9 +40,11 @@ $avisos = [
     <style>
         body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
         .nav-cliente { background-color: #1a1c20; }
-        .product-card { transition: 0.3s; border-radius: 15px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .product-card { transition: 0.3s; border-radius: 15px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow: hidden; }
         .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
-        .img-placeholder { height: 150px; background: #e9ecef; display: flex; align-items: center; justify-content: center; border-radius: 15px 15px 0 0; }
+        /* Ajuste para que las imágenes mantengan proporción dentro de la tarjeta */
+        .product-img-container { height: 180px; width: 100%; background: #fff; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eee; }
+        .product-img { width: 100%; height: 100%; object-fit: cover; }
         .sticky-cart { position: sticky; top: 90px; }
     </style>
 </head>
@@ -77,9 +80,22 @@ $avisos = [
                 <?php foreach($productos as $p): ?>
                 <div class="col">
                     <div class="card h-100 product-card">
-                        <div class="img-placeholder">
-                            <i class="bi bi-box-seam text-secondary fs-1"></i>
+                        
+                        <!-- NUEVA SECCIÓN DETECTORA DE IMÁGENES CORREGIDA -->
+                        <div class="product-img-container">
+                            <?php 
+                                // Definimos el nombre del archivo guardado o cargamos el default
+                                $archivo_imagen = !empty($p['imagen']) ? $p['imagen'] : 'default.png';
+                                $ruta_final_imagen = "../img/uploads/" . $archivo_imagen;
+                                
+                                // Si físicamente no existe la foto en uploads, mostramos el logo corporativo de respaldo
+                                if (!file_exists($ruta_final_imagen)) {
+                                    $ruta_final_imagen = "../img/logo.png";
+                                }
+                            ?>
+                            <img src="<?= $ruta_final_imagen ?>" class="product-img" alt="<?= htmlspecialchars($p['nombre']) ?>">
                         </div>
+                        
                         <div class="card-body">
                             <div class="d-flex justify-content-between">
                                 <h5 class="card-title fw-bold"><?= htmlspecialchars($p['nombre']) ?></h5>
@@ -194,7 +210,6 @@ function eliminarItem(index) {
 function confirmarCompra() {
     if (carrito.length === 0) return;
 
-    // Calculamos el total exacto para enviar
     let totalEnvio = carrito.reduce((sum, item) => sum + item.subtotal, 0);
 
     swal({
@@ -204,7 +219,6 @@ function confirmarCompra() {
         buttons: ["Cancelar", "¡Pedir ya!"],
     }).then((ok) => {
         if (ok) {
-            // CONEXIÓN CON EL SERVIDOR (AJAX)
             fetch('procesar_pedido.php', {
                 method: 'POST',
                 body: JSON.stringify({ 
